@@ -5,10 +5,12 @@
 #include <gtest/gtest.h>
 #include <algorithm>
 #include "../CatalogLayer/Catalog.h"
+#include "TestDatabase.h"
 
 class CatalogTest : public ::testing::Test {
 protected:
-    DiskManager dm_{"/Users/markseeliger/CLionProjects/marksql/Storage/TestDBs/catalog.db"};
+    TestDatabase database_{"catalog"};
+    DiskManager dm_{database_.path().string()};
     BufferPoolManager bpm_{&dm_};
 };
 

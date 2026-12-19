@@ -6,10 +6,12 @@
 #include "../BinderLayer/Binder.h"
 #include "../SyntaxLayer/InsertStatement.h"
 #include "../SyntaxLayer/SelectStatement.h"
+#include "TestDatabase.h"
 
 class BinderTest : public ::testing::Test {
 protected:
-    DiskManager dm_{"/Users/markseeliger/CLionProjects/marksql/Storage/TestDBs/binder.db"};
+    TestDatabase database_{"binder"};
+    DiskManager dm_{database_.path().string()};
     BufferPoolManager bpm_{&dm_};
     Catalog catalog_{&dm_, &bpm_};
     Binder binder_{&catalog_};

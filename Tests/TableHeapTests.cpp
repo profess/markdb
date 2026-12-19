@@ -8,6 +8,7 @@
 #include "../MemoryManagementLayer/BufferPoolManager.h"
 #include "../RecordLayer/HeapPage.h"
 #include "../TableLayer/TableHeap.h"
+#include "TestDatabase.h"
 
 namespace {
 Tuple makeTuple(std::initializer_list<char> bytes) {
@@ -21,7 +22,8 @@ Tuple makeFilledTuple(std::size_t size, char value) {
 
 class TableHeapTest : public ::testing::Test {
 protected:
-    DiskManager dm_{"/Users/markseeliger/CLionProjects/marksql/Storage/TestDBs/tableheap.db"};
+    TestDatabase database_{"tableheap"};
+    DiskManager dm_{database_.path().string()};
     BufferPoolManager bpm_{&dm_};
 };
 
@@ -126,7 +128,7 @@ TEST_F(TableHeapTest, ApplyDeleteMakesTupleEmptyAtExistingRid) {
     EXPECT_TRUE(fetched.data_.empty());
 }
 
-TEST_F(TableHeapTest, EditTupleDeletesOldRidAndReinsertsReplacementTuple) {
+TEST_F(TableHeapTest, EditTupleGrowsInPlaceWhenSpaceIsAvailable) {
     TableHeap table_heap(&dm_, &bpm_);
     Tuple original = makeTuple({'o', 'l', 'd'});
     Tuple replacement = makeFilledTuple(48, 'n');
@@ -137,13 +139,13 @@ TEST_F(TableHeapTest, EditTupleDeletesOldRidAndReinsertsReplacementTuple) {
 
     Tuple old_slot_contents;
     ASSERT_TRUE(table_heap.getTuple(original_rid, old_slot_contents));
-    EXPECT_TRUE(old_slot_contents.data_.empty());
+    EXPECT_EQ(old_slot_contents.data_, replacement.data_);
 
     Page* page = bpm_.fetchPage(original_rid.page_id);
     ASSERT_NE(page, nullptr);
 
     HeapPage heap_page(page->get_data());
-    EXPECT_EQ(heap_page.getNumSlots(), 2);
-    EXPECT_EQ(heap_page.getTuple(1).data_, replacement.data_);
+    EXPECT_EQ(heap_page.getNumSlots(), 1);
+    EXPECT_EQ(heap_page.getTuple(original_rid.slot_id).data_, replacement.data_);
     bpm_.unpinPage(original_rid.page_id, false);
 }

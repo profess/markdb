@@ -8,10 +8,12 @@
 #include "../ExecutionLayer/MaterializedRow.h"
 #include "../ExecutionLayer/RowCodec.h"
 #include "../ExecutionLayer/SelectExecutor.h"
+#include "TestDatabase.h"
 
 class ExecutorTest : public ::testing::Test {
 protected:
-    DiskManager dm_{"/Users/markseeliger/CLionProjects/marksql/Storage/TestDBs/executor.db"};
+    TestDatabase database_{"executor"};
+    DiskManager dm_{database_.path().string()};
     BufferPoolManager bpm_{&dm_};
     Catalog catalog_{&dm_, &bpm_};
     Binder binder_{&catalog_};
@@ -198,7 +200,8 @@ TEST_F(ExecutorTest, InsertExecutorSerializesAndInsertsRowThatSelectCanReadBack)
 }
 
 TEST(ExecutorPersistenceTests, ReopenedTableHeapCanReadPreviouslyInsertedRows) {
-    const std::string db_path = "/Users/markseeliger/CLionProjects/marksql/Storage/TestDBs/executor_persist.db";
+    TestDatabase database("executor_persist");
+    const std::string db_path = database.path().string();
 
     int first_page_id = -1;
     {
